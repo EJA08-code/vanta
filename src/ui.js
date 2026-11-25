@@ -60,6 +60,8 @@ function deriveMistakes(st){const f=behaviorFieldOf(st);if(!f)return;const bad=n
 /* ---------- storage: native file, or IndexedDB + optional folder ---------- */
 const BR=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.vanta;const NATIVE=!!BR;
 const nat=(action,o={})=>BR.postMessage(Object.assign({action},o));
+// window dragging: the app drags from the top strip; tell it which controls are there so they stay clickable
+if(NATIVE){const H=30;let last='',t=0;const report=()=>{const els=[...document.querySelectorAll('button,a,input,select,textarea,summary,label,[role=button],[tabindex]')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.height&&r.top<H&&r.bottom>0});const rects=els.map(e=>{const r=e.getBoundingClientRect();return[r.left,r.top,r.width,r.height].map(Math.round)});const k=JSON.stringify(rects);if(k===last)return;last=k;nat('noDrag',{rects,h:H}).catch(()=>{})};const soon=()=>{clearTimeout(t);t=setTimeout(report,60)};addEventListener('scroll',soon,{passive:true,capture:true});addEventListener('resize',soon);new MutationObserver(soon).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['class','style','hidden','open']});setTimeout(report,300)}
 let saveT=null;
 function save(){clearTimeout(saveT);saveT=setTimeout(persist,250)}
 async function persist(){clearTimeout(saveT);saveT=null;const was=saveState;

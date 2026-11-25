@@ -43,7 +43,7 @@ enum NotionGate {
 /// The journal lives in a plain journal.json the user owns, with one dated backup per day.
 final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithReply, WKUIDelegate, WKNavigationDelegate, WKURLSchemeHandler {
     var window: NSWindow!
-    var web: WKWebView!
+    var web: DragWebView!
     let io = DispatchQueue(label: "vanta.io")
     let folderKey = "dataFolder"
     var defaultDir: URL { FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Vanta") }
@@ -142,7 +142,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         let cfg = WKWebViewConfiguration()
         cfg.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "vanta")
         cfg.setURLSchemeHandler(self, forURLScheme: "vanta-img")
-        web = WKWebView(frame: .zero, configuration: cfg)
+        web = DragWebView(frame: .zero, configuration: cfg)
         web.uiDelegate = self
         web.navigationDelegate = self
         web.setValue(false, forKey: "drawsBackground")
@@ -247,6 +247,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
                     reply(["base64": d.base64EncodedString(), "type": mime.hasPrefix("image/") ? mime : "image/png"], nil)
                 }
             }.resume()
+        case "noDrag":
+            let rects = (body["rects"] as? [[Double]]) ?? []
+            web.noDrag = rects.compactMap { $0.count == 4 ? CGRect(x: $0[0], y: $0[1], width: $0[2], height: $0[3]) : nil }
+            if let h = body["h"] as? Double { web.dragHeight = CGFloat(h) }
+            reply(true, nil)
         case "openURL":
             guard let s = body["url"] as? String, let u = URL(string: s), u.scheme == "https", let host = u.host,
                   host == "notion.so" || host == "notion.com" || host.hasSuffix(".notion.so") || host.hasSuffix(".notion.com") else { return reply(nil, "That link is not allowed.") }
@@ -344,6 +349,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         let win = add("Window", [it("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m"), it("Zoom", #selector(NSWindow.performZoom(_:)))])
         NSApp.windowsMenu = win
         NSApp.mainMenu = main
+    }
+}
+
+/// WKWebView ignores CSS `-webkit-app-region: drag` (an Electron feature), so with the content filling the title bar
+/// the window couldn't be moved. Clicks in the top strip become a native window drag, except over the controls the
+/// page reports (`noDrag`). Double-click zooms (or minimizes), following the system setting.
+final class DragWebView: WKWebView {
+    var dragHeight: CGFloat = 30
+    var noDrag: [CGRect] = []   // page points, origin top-left
+    private func inDragStrip(_ local: NSPoint) -> Bool {
+        let t = NSPoint(x: local.x, y: isFlipped ? local.y : bounds.height - local.y)
+        return t.y >= 0 && t.y <= dragHeight && !noDrag.contains { $0.insetBy(dx: -2, dy: -2).contains(t) }
+    }
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        let local = convert(point, from: superview)
+        return bounds.contains(local) && inDragStrip(local) ? self : super.hitTest(point)
+    }
+    override func mouseDown(with e: NSEvent) {
+        guard inDragStrip(convert(e.locationInWindow, from: nil)) else { super.mouseDown(with: e); return }
+        if e.clickCount == 2 {
+            (UserDefaults.standard.string(forKey: "AppleActionOnDoubleClick") ?? "Maximize") == "Minimize" ? window?.performMiniaturize(nil) : window?.performZoom(nil)
+        } else { window?.performDrag(with: e) }
     }
 }
 
