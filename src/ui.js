@@ -36,7 +36,7 @@ function defaults(){return{
   pointValues:{NQ:20,MNQ:2,ES:50,MES:5,YM:5,MYM:0.5,RTY:50,M2K:5,CL:1000,MCL:100,GC:100,MGC:10},
   strategies:[],mistakes:['FEAR','ANXIOUS','GREED','PNL PEEKING','TILT','HESITATION','BOREDOM','IMPATIENT','TIRED','DOUBTFUL','FOMO','GAMBLING','OVER TRADING','OVER LEVERAGING','UNPREPARED','UNPLANNED TRADE'],customFields:[],
   widgets:[{id:'summary',on:true},{id:'past',on:true},{id:'rules',on:true},{id:'calendar',on:true},{id:'recent',on:true},{id:'dailybars',on:false},{id:'strategy',on:false},{id:'score',on:false}],
-  kpis:{winrate:true,pf:true,expectancy:true,maxdd:true,ratio:false,streak:false,trades:false,avgday:false},cols:{},
+  kpis:{winrate:true,pf:true,expectancy:true,maxdd:true,ratio:false,streak:false,trades:false,avgday:false},cols:{},tradeView:'list',boardBy:'outcome',
   score:{name:'Vanta Score',weights:{win:1,pf:1,wl:1,dd:1,rec:1,cons:1},targets:{win:60,pf:2.5,wl:2.5,dd:10,rec:3}},
   lastMapping:null,dateFormat:'MDY',unit:'money',notion:{dataSourceId:'',name:'',lastSync:''}
 }}
@@ -191,7 +191,62 @@ function vCalendar(){if(!S.trades.length&&!Object.keys(S.notes).length)return he
 let sortKey='date',sortDir=-1,search='',selected=new Set();
 function vTrades(){if(!S.trades.length)return head('Trades')+emptyState();let tr=filtered(t=>(!onlyMissing||missing(t))&&(!search||JSON.stringify([t.title,t.symbol,t.strategy,t.notes,t.tags,t.mistakes,t.custom]).toLowerCase().includes(search.toLowerCase())),true);
   const key={net:t=>net(t),date:t=>t.date+(t.time||'')}[sortKey]||(t=>String(t[sortKey]||'').toLowerCase());tr.sort((a,b)=>{const x=key(a),y=key(b);return (x>y?1:x<y?-1:0)*sortDir});const st=stats(tr.filter(t=>t.outcome!=='missed')),miss=filtered(missing).length;
-  return head('Trades',viewBar())+`<div class="tools"><div class="search">${ic('search',18)}<input type="search" placeholder="Search" value="${esc(search)}" data-act="search" aria-label="Search trades and notes"></div>${miss||onlyMissing?`<button class="chiptog ${onlyMissing?'on':''}" data-act="toggleMissing" aria-pressed="${onlyMissing}">Missing a result (${miss})</button>`:''}<span class="mut num">${plural(st.n,'trade')}, <b class="${cls(st.total)}" style="font-weight:600">${esc(sg(st.total))}</b></span></div>${tradeTable(tr,{full:true,empty:onlyMissing?'Nothing is missing. Every trade has a result.':'No trades match.'})}${selected.size?`<div class="bulk" role="region" aria-label="Selected trades"><span>${selected.size} selected</span><button class="btn ghost sm" data-act="bulkStrategy">Set strategy</button><button class="btn danger sm" data-act="bulkDelete">Delete</button><button class="tb" data-act="selClear" aria-label="Clear selection">${ic('x',16)}</button></div>`:''}`}
+  return head('Trades',viewBar())+`<div class="tools">${TV.sw()}<div class="search">${ic('search',18)}<input type="search" placeholder="Search" value="${esc(search)}" data-act="search" aria-label="Search trades and notes"></div>${miss||onlyMissing?`<button class="chiptog ${onlyMissing?'on':''}" data-act="toggleMissing" aria-pressed="${onlyMissing}">Missing a result (${miss})</button>`:''}<span class="mut num">${plural(st.n,'trade')}, <b class="${cls(st.total)}" style="font-weight:600">${esc(sg(st.total))}</b></span></div>${TV.view(tr,{full:true,empty:onlyMissing?'Nothing is missing. Every trade has a result.':'No trades match.'})}${selected.size?`<div class="bulk" role="region" aria-label="Selected trades"><span>${selected.size} selected</span><button class="btn ghost sm" data-act="bulkStrategy">Set strategy</button><button class="btn danger sm" data-act="bulkDelete">Delete</button><button class="tb" data-act="selClear" aria-label="Clear selection">${ic('x',16)}</button></div>`:''}`}
+
+/* ---------- trade views: list, gallery, board, columns ---------- */
+const TV=(()=>{
+let colMonth=null,colTrade=null;const st=()=>S.settings;
+const I={
+ list:'<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2.5 4h11M2.5 8h11M2.5 12h11"/></svg>',
+ gallery:'<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1.2"/><rect x="9" y="2" width="5" height="5" rx="1.2"/><rect x="2" y="9" width="5" height="5" rx="1.2"/><rect x="9" y="9" width="5" height="5" rx="1.2"/></svg>',
+ board:'<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2" y="2.5" width="3.4" height="11" rx="1"/><rect x="6.3" y="2.5" width="3.4" height="7" rx="1"/><rect x="10.6" y="2.5" width="3.4" height="9" rx="1"/></svg>',
+ columns:'<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="1.5"/><path d="M6 2.5v11M10 2.5v11"/></svg>'};
+const VIEWS=[['list','List'],['gallery','Gallery'],['board','Board'],['columns','Columns']];
+const sw=()=>`<div class="seg vsw" role="group" aria-label="Show trades as">${VIEWS.map(([k,l])=>`<button data-tv="${k}" class="${st().tradeView===k?'on':''}" aria-pressed="${st().tradeView===k}" title="${l}" aria-label="${l}">${I[k]}</button>`).join('')}</div>`;
+const cf=re=>S.settings.customFields.find(c=>re.test(c.label));
+const val=(t,c)=>c?String((t.custom||{})[c.key]??'').trim():'';
+const cover=t=>t.images&&t.images[0];
+const meta=t=>[fmtDate(t.date),modelsOf(t)[0]].filter(Boolean).map(esc).join(' · ');
+const res=t=>`<b class="vres ${resultCls(t)}">${esc(resultText(t))}</b>`;
+const noShot=t=>`<div class="noshot"><span class="${resultCls(t)}">${esc(resultText(t))}</span></div>`;
+
+function gallery(rows){return `<div class="vgal">${rows.map(t=>`<button class="vcard" data-trade="${t.id}"><div class="vcov">${cover(t)?`<img src="${cover(t)}" alt="" loading="lazy">`:noShot(t)}${t.images&&t.images.length>1?`<span class="vcount">${t.images.length}</span>`:''}</div><div class="vtx"><div class="vrow"><span class="vtitle">${esc(t.title||t.symbol||'Trade')}</span>${res(t)}</div><div class="vmeta">${meta(t)}</div></div></button>`).join('')}</div>`}
+
+const GROUPS=()=>{const g=[['outcome','Outcome']];const rule=cf(/rule/i),ses=cf(/^session$/i);if(rule)g.push(['cf:'+rule.key,rule.label]);g.push(['strategy','Strategy']);if(ses)g.push(['cf:'+ses.key,ses.label]);g.push(['rating','Rating']);return g};
+function keysOf(t,by){if(by==='outcome'){if(t.outcome==='missed')return['Missed'];if(missing(t))return['No result'];return[({win:'Win',loss:'Loss',be:'Break even'})[outcome(t)]||'No result']}
+ if(by==='strategy'){const m=modelsOf(t);return m.length?m:['No strategy']}
+ if(by==='rating')return[t.rating?t.rating+' of 5':'Not rated'];
+ const c=S.settings.customFields.find(x=>'cf:'+x.key===by),v=val(t,c);return v?splitList(v):['Not set']}
+function board(rows){const groups=GROUPS();let boardBy=st().boardBy;if(!groups.find(g=>g[0]===boardBy))boardBy='outcome';const m=new Map();
+ const order={outcome:['Win','Loss','Break even','Missed','No result'],rating:['5 of 5','4 of 5','3 of 5','2 of 5','1 of 5','Not rated']}[boardBy];if(order)order.forEach(k=>m.set(k,[]));
+ for(const t of rows)for(const k of keysOf(t,boardBy)){if(!m.has(k))m.set(k,[]);m.get(k).push(t)}
+ let cols=[...m.entries()].filter(([,v])=>v.length);if(!order)cols.sort((a,b)=>(/^(Not set|No strategy)$/.test(a[0]))-(/^(Not set|No strategy)$/.test(b[0]))||b[1].length-a[1].length);
+ const multi=boardBy==='strategy'||(boardBy.startsWith('cf:')&&rows.some(t=>keysOf(t,boardBy).length>1));
+ return `<div class="vbhead"><label class="vby">Group by <select data-tg aria-label="Group trades by">${groups.map(([k,l])=>`<option value="${k}" ${k===boardBy?'selected':''}>${esc(l)}</option>`).join('')}</select></label>${multi?'<span class="mut vnote">A trade with more than one value shows in each column.</span>':''}</div><div class="vboard">${cols.map(([k,ts])=>{const s=stats(ts.filter(t=>t.outcome!=='missed'));return `<section class="vcol" aria-label="${esc(k)}"><div class="vch"><span class="vck">${esc(k)}</span><span class="mut">${ts.length}</span><b class="${ts.every(t=>t.outcome==='missed'||missing(t))?'mut':cls(s.total)}">${ts.every(t=>t.outcome==='missed'||missing(t))?'–':esc(sg(s.total))}</b></div>${ts.map(t=>`<button class="vbc" data-trade="${t.id}">${cover(t)?`<img src="${cover(t)}" alt="" loading="lazy">`:''}<div class="vrow"><span class="vtitle">${esc(t.title||t.symbol||'Trade')}</span>${res(t)}</div><div class="vmeta">${meta(t)}</div></button>`).join('')}</section>`}).join('')}</div>`}
+
+const mk=t=>t.date.slice(0,7),mname=k=>MONTHS[+k.slice(5)-1]+' '+k.slice(0,4);
+function columns(rows){if(!rows.length)return '<div class="nodata">No trades match.</div>';const months=[...new Set(rows.map(mk))].sort().reverse();if(!colMonth||!months.includes(colMonth))colMonth=months[0];
+ const inM=rows.filter(t=>mk(t)===colMonth);if(!colTrade||!inM.find(t=>t.id===colTrade))colTrade=inM[0].id;const t=inM.find(x=>x.id===colTrade);
+ const bfd=behaviorFieldOf(S),bad=new Set(S.settings.mistakes);const fields=S.settings.customFields.filter(c=>!/time in trade/i.test(c.label)).flatMap(c=>{const v=val(t,c);if(c!==bfd)return[[c.label,v]];const l=splitList(v);return[['Behaviors',l.filter(x=>!bad.has(x)).join(', ')],['Mistakes',l.filter(x=>bad.has(x)).join(', ')]]}).filter(([,v])=>v);
+ return `<div class="vcols" data-vcols><div class="vc1" role="listbox" aria-label="Months">${months.map(k=>{const ts=rows.filter(x=>mk(x)===k),s=stats(ts.filter(x=>x.outcome!=='missed'));return `<button role="option" aria-selected="${k===colMonth}" class="vci ${k===colMonth?'on':''}" data-cm="${k}"><span>${esc(mname(k))}</span><span class="mut">${ts.length}</span><b class="${cls(s.total)}">${esc(sg(s.total))}</b></button>`}).join('')}</div>
+ <div class="vc2" role="listbox" aria-label="Trades in ${esc(mname(colMonth))}">${inM.map(x=>`<button role="option" aria-selected="${x.id===colTrade}" class="vci ${x.id===colTrade?'on':''}" data-ct="${x.id}"><span class="vd">${esc(fmtDate(x.date))}</span><span class="vtitle">${esc(x.title||x.symbol||'Trade')}</span>${res(x)}</button>`).join('')}</div>
+ <div class="vc3" aria-label="Preview">${t.images&&t.images.length?`<button class="vbig" data-zoomv="${t.id}" aria-label="Open trade"><img src="${t.images[0]}" alt=""></button>${t.images.length>1?`<div class="vthumbs">${t.images.slice(1,4).map(s=>`<img src="${s}" alt="">`).join('')}</div>`:''}`:''}<h2>${esc(t.title||t.symbol||'Trade')}</h2><p class="vmeta">${esc(fmtLong(t.date))}${t.time?', '+esc(t.time):''} · ${esc(t.symbol||'')}</p><div class="vbigres ${resultCls(t)}">${esc(resultText(t))}</div><dl class="vdl">${[['Strategy',modelsOf(t).join(', ')],['Rating',t.rating?t.rating+' of 5':''],...fields].filter(([,v])=>v).map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>${t.notes?`<p class="vnotes">${esc(t.notes.slice(0,420))}${t.notes.length>420?'…':''}</p>`:''}<button class="btn" data-trade="${t.id}" style="margin-top:16px">Open trade</button></div></div><p class="hint vkeys">↑ ↓ move between trades, ← → between months, Return opens the trade.</p>`}
+
+const view_=(rows,o)=>{const v=st().tradeView;if(v==='list'||!rows.length||!VIEWS.find(x=>x[0]===v))return tradeTable(rows,o);return v==='gallery'?gallery(rows):v==='board'?board(rows):columns(rows)};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-tv],[data-cm],[data-ct],[data-zoomv]');if(!b)return;
+ if(b.dataset.tv){st().tradeView=b.dataset.tv;save();render();const n=document.querySelector(`[data-tv="${st().tradeView}"]`);if(n)n.focus({preventScroll:true});return}
+ if(b.dataset.cm){colMonth=b.dataset.cm;colTrade=null;render();return}
+ if(b.dataset.ct){colTrade=b.dataset.ct;render();const n=document.querySelector(`[data-ct="${colTrade}"]`);if(n)n.focus({preventScroll:true});return}
+ if(b.dataset.zoomv){openTrade(b.dataset.zoomv)}});
+document.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('[data-tg]')){st().boardBy=e.target.value;save();render()}});
+document.addEventListener('keydown',e=>{if(st().tradeView!=='columns'||view!=='trades'||editing||document.querySelector('.dialog-wrap,.lightbox,#rv'))return;if(e.target.matches&&e.target.matches('input,textarea,select'))return;
+ const ms=[...document.querySelectorAll('[data-cm]')].map(x=>x.dataset.cm),ts=[...document.querySelectorAll('[data-ct]')].map(x=>x.dataset.ct);if(!ts.length)return;
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const i=ts.indexOf(colTrade)+(e.key==='ArrowDown'?1:-1);if(i>=0&&i<ts.length){colTrade=ts[i];render();const n=document.querySelector(`[data-ct="${colTrade}"]`);if(n){n.focus({preventScroll:true});n.scrollIntoView({block:'nearest'})}}}
+ else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();const i=ms.indexOf(colMonth)+(e.key==='ArrowRight'?1:-1);if(i>=0&&i<ms.length){colMonth=ms[i];colTrade=null;render();const n=document.querySelector('[data-ct]');if(n)n.focus({preventScroll:true})}}
+ else if(e.key==='Enter'&&colTrade&&!(e.target.closest&&e.target.closest('[data-cm]'))){e.preventDefault();openTrade(colTrade)}});
+
+return{view:view_,sw};
+})();
 
 /* ---------- insights ---------- */
 let repBy=null,wiExclude=new Set(),wiNoMistakes=false;

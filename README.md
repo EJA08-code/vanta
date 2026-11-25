@@ -28,7 +28,7 @@ Everything stays on your Mac. No account, no cloud, no tracking, no ads. If you 
 ## What it does
 
 - **Overview:** your running total in R, points or money, a growing equity chart, win rate, profit factor, average per trade and drawdown. "From your past" brings back something you wrote about an earlier trade.
-- **Trades:** a searchable list. Each trade holds the date, symbol, outcome, points, R:R, strategy, rating, notes, screenshots and your own review fields (for example confluences, session, behaviors and mistakes).
+- **Trades:** search and filter your trades, shown four ways: a sortable **List**, a **Gallery** of chart screenshots, a Notion-style **Board** grouped by outcome, rule status, strategy, session or rating, and Finder-style **Columns** (month, then trade, then a preview, with arrow keys). Each trade holds the date, symbol, outcome, points, R:R, strategy, rating, notes, screenshots and your own review fields (for example confluences, session, behaviors and mistakes).
 - **Calendar:** results by day, with a note for each day.
 - **Insights:** compare results by strategy, symbol, day of week, hour, mistake, rating, month or any of your own fields, including what happens when you broke your rules.
 - **Playbook:** write down each strategy's rules and see whether it pays.
