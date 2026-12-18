@@ -9,3 +9,8 @@ backups/
 
 .DS_Store
 *.log
+
+node_modules/
+dist/
+windows/vanta.html
+windows/icon.png

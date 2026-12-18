@@ -1,3 +1,5 @@
+/* the few words that differ between the Mac and the Windows app */
+const PC=/Windows/.test(navigator.userAgent),KEY_PLACE=PC?'It stays encrypted on this PC.':'It stays in your Mac’s Keychain.',baseName=p=>String(p).split(/[\\/]/).pop();
 /* ---------- helpers ---------- */
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

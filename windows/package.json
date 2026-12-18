@@ -1,0 +1,20 @@
+{
+  "name": "vanta",
+  "productName": "Vanta",
+  "version": "3.1.0",
+  "description": "A private trading journal that adapts to yours",
+  "author": "EJA08-code",
+  "license": "MIT",
+  "private": true,
+  "main": "main.js",
+  "scripts": { "start": "electron .", "test": "node --test test.js", "dist": "bash build.sh" },
+  "devDependencies": { "electron": "^45.8.2", "electron-builder": "^26.18.0" },
+  "build": {
+    "appId": "io.github.eja08-code.vanta",
+    "directories": { "output": "dist", "buildResources": "res" },
+    "files": ["main.js", "gate.js", "store.js", "preload.js", "vanta.html", "icon.png"],
+    "electronLanguages": ["en-US", "es"],
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "icon": "res/icon.png" },
+    "nsis": { "oneClick": true, "perMachine": false, "artifactName": "Vanta-Windows.exe", "shortcutName": "Vanta", "deleteAppDataOnUninstall": false }
+  }
+}

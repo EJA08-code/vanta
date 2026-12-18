@@ -9,7 +9,7 @@ Vanta was built to be private by design. This statement explains exactly what th
 - **Vanta does not collect, sell or share any of your information.**
 - There are **no accounts, analytics, telemetry, crash reporting, advertising or tracking**.
 - The author **has no servers** and **cannot see** anything you write in Vanta.
-- Your journal and screenshots are stored **only on your Mac**.
+- Your journal and screenshots are stored **only on your computer**.
 - Vanta talks to the internet only for the optional features described under [Network use](#network-use).
 
 ## What is stored, and where
@@ -25,7 +25,9 @@ Vanta was built to be private by design. This statement explains exactly what th
 
 If you choose another folder in Settings, the journal, screenshots and backups are stored there instead.
 
-These files are not encrypted by Vanta. They are protected by your macOS user account and, if you have it turned on, FileVault disk encryption. Anyone with access to your Mac user account can read them. Your Mac's own backup tools (such as Time Machine or iCloud, if you have set them up to include this folder) may copy them. Vanta does not control those tools.
+**On Windows** the same files are in `%APPDATA%\Vanta Journal`. Your Notion key is encrypted by Windows for your user account and kept in `%APPDATA%\Vanta App`, with temporary files from the app engine (Electron).
+
+These files are not encrypted by Vanta. They are protected by your user account on your computer and, if you have it turned on, disk encryption (FileVault or BitLocker). Anyone with access to your user account can read them. Your Mac's own backup tools (such as Time Machine or iCloud, if you have set them up to include this folder) may copy them. Vanta does not control those tools.
 
 ## Network use
 

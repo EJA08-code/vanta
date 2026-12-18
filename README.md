@@ -1,12 +1,22 @@
+<p align="center">
+  <a href="https://github.com/EJA08-code/vanta/releases/latest"><img src="assets/readme/banner.png" alt="Vanta, the trading journal that adapts to yours. Free and private, for Mac and Windows." width="880"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/EJA08-code/vanta/releases/latest/download/Vanta-Mac.dmg"><img src="assets/readme/download-mac.png" alt="Download Vanta for Mac" width="300"></a>
+  &nbsp;
+  <a href="https://github.com/EJA08-code/vanta/releases/latest/download/Vanta-Windows.exe"><img src="assets/readme/download-windows.png" alt="Download Vanta for Windows" width="300"></a>
+</p>
+
+<p align="center">Download, open, pick how to start. New here? See <a href="#install-in-a-minute">Install in a minute</a>.</p>
+
 # Vanta
 
-**One honest answer about your trading.**
-
-Vanta is a small, free, private trading journal for the Mac. Keep your trades in your own Notion, the way you already do, and Vanta shows you how you are really doing, in R, points or money.
+Vanta is a small, free, private trading journal for Mac and Windows. Keep your trades in your own Notion, the way you already do, and Vanta shows you how you are really doing, in R, points or money.
 
 It adapts to your journal, not the other way around: your tickers, your setups and your fields, in your own words.
 
-Everything stays on your Mac. No account, no cloud, no tracking, no ads.
+Everything stays on your computer. No account, no cloud, no tracking, no ads.
 
 > **Please read before using:** Vanta is a personal hobby project built with the help of an AI assistant. It is provided **as is, with no warranty**, and it may contain bugs. Its numbers can be wrong. **It is not financial advice** and must not be the basis for any trading or investment decision. See [DISCLAIMER.md](DISCLAIMER.md).
 
@@ -14,12 +24,13 @@ Everything stays on your Mac. No account, no cloud, no tracking, no ads.
 
 ## Contents
 
+- [Install in a minute](#install-in-a-minute)
 - [Getting started](#getting-started)
 - [Bringing your own journal](#bringing-your-own-journal)
 - [What it does](#what-it-does)
 - [Keyboard shortcuts](#keyboard-shortcuts)
 - [Requirements](#requirements)
-- [Install and build](#install-and-build)
+- [Build it yourself](#build-it-yourself)
 - [What Vanta can do in your Notion](#what-vanta-can-do-in-your-notion)
 - [Where your data lives](#where-your-data-lives)
 - [Uninstall](#uninstall)
@@ -28,6 +39,24 @@ Everything stays on your Mac. No account, no cloud, no tracking, no ads.
 - [Privacy](#privacy)
 - [Contributing and support](#contributing-and-support)
 - [License and legal](#license-and-legal)
+
+## Install in a minute
+
+Vanta is a hobby project and isn't registered with Apple or Microsoft, so your computer warns you the first time. You only do this once.
+
+**Mac**
+
+1. [Download Vanta for Mac](https://github.com/EJA08-code/vanta/releases/latest/download/Vanta-Mac.dmg), open the file and drag Vanta to Applications.
+2. Open Vanta. Your Mac says it can't verify it. Click **Done**.
+3. Go to **System Settings › Privacy & Security**, scroll down and click **Open Anyway**.
+
+**Windows**
+
+1. [Download Vanta for Windows](https://github.com/EJA08-code/vanta/releases/latest/download/Vanta-Windows.exe) and open the file. If your browser hesitates, choose **Keep**.
+2. Windows says it protected your PC. Click **More info**, then **Run anyway**.
+3. Vanta installs by itself and opens.
+
+To update later, download it again and open it. Your journal stays where it is. Only install software you trust: the code is all here, and you can [build it yourself](#build-it-yourself).
 
 ## Getting started
 
@@ -71,21 +100,20 @@ Vanta reads your database's properties and a sample of its rows, then works out 
 
 ## Keyboard shortcuts
 
-| Keys | Action |
-|---|---|
-| `N` | New trade |
-| `⌘↵` | Save the open trade |
-| `Esc` | Close a menu, then the open trade |
+| Mac | Windows | Action |
+|---|---|---|
+| `N` | `N` | New trade |
+| `⌘↵` | `Ctrl+Enter` | Save the open trade |
+| `Esc` | `Esc` | Close a menu, then the open trade |
 
 ## Requirements
 
-- A Mac with **macOS 13 or newer** (the minimum the app declares). There is no Windows version.
-- Developed and tested only on **macOS 27** on one MacBook Air (Apple M3). Other versions of macOS and Intel Macs have **not been tested**.
-- To build it: Apple's Command Line Tools (`xcode-select --install`), which include `swiftc` and `python3`.
+- **Mac:** macOS 13 or newer, Apple silicon or Intel. Developed and tested on macOS 27 on one MacBook Air (Apple M3). Older versions of macOS and real Intel Macs have **not been tested**.
+- **Windows:** Windows 10 or 11, 64-bit. This version is **new and has not been tested on a real Windows PC yet**. It shows the same screens as the Mac app. Please [open an issue](https://github.com/EJA08-code/vanta/issues) if something is off.
 
-## Install and build
+## Build it yourself
 
-There is no signed, notarized download yet. To run Vanta you build it from this source code:
+**Mac.** You need Apple's Command Line Tools (`xcode-select --install`), which include `swiftc` and `python3`:
 
 ```bash
 git clone https://github.com/EJA08-code/vanta.git
@@ -93,25 +121,32 @@ cd vanta
 bash native/build_app.sh
 ```
 
-The finished app appears as `Vanta.app` in the same folder. Move it to your Applications folder if you like.
+The finished app appears as `Vanta.app` in the same folder. `bash native/release.sh` makes the download file instead.
 
-How it is put together:
+**Windows installer.** Made on a Mac or Linux with [Node.js](https://nodejs.org) and Python 3:
+
+```bash
+cd windows
+npm install
+npm run dist
+```
 
 | Part | What it is |
 |---|---|
 | `src/` | The app itself. `detect.js` understands a journal, `setup.js` is the first screen and keeps in step with Notion, `notion.js` syncs, `engine.js` calculates and `ui.js` draws. `build.py` joins them into one page. |
-| `native/main.swift` | A small Mac app that shows that page in a native window, stores your journal and screenshots, and keeps the Notion key in the Keychain. |
-| `assets/` | The logo and app icon. |
-| `tests/` | `bash tests/run.sh` runs every setup path in WebKit against a pretend Notion. |
+| `native/` | The Mac app: a small window that shows that page, stores your journal and screenshots, and keeps the Notion key in the Keychain. |
+| `windows/` | The Windows app: the same job, built with Electron. |
+| `assets/` | The logo, app icon and the images on this page. |
+| `tests/` | `bash tests/run.sh` runs every setup path in WebKit against a pretend Notion. `npm test` in `windows/` checks its storage and Notion rules. |
 | `DESIGN.md` | The design rules the interface follows. |
 
-The app is signed only "ad hoc" (not with an Apple Developer ID) and is not notarized by Apple. If you copy it to another Mac, macOS may warn that it can't verify the developer. Only open software you trust.
+The Mac app is signed only "ad hoc" and the Windows installer is unsigned.
 
 **Coming from a version before 3.0?** This one keeps its journal in a new folder and leaves the old one alone. In the old app, use Settings → Your data → Export backup, then bring that file in with Import.
 
 ## What Vanta can do in your Notion
 
-A personal access token can reach everything you can reach in that workspace, so the limits are built into Vanta. The Mac app allows only these requests and refuses the rest:
+A personal access token can reach everything you can reach in that workspace, so the limits are built into Vanta. The app allows only these requests and refuses the rest:
 
 - **Read** the names and properties of your databases, to find your journal, and the rows and pages of the journal you choose.
 - **Create** one private page, and one journal database inside that page, only when you choose Standard template or Blank.
@@ -123,7 +158,9 @@ It cannot edit, move or delete anything in Notion, not even the journal it creat
 Your journal is a plain JSON file, and screenshots are ordinary image files:
 
 ```
-~/Library/Application Support/Vanta Journal/
+Mac       ~/Library/Application Support/Vanta Journal/
+Windows   %APPDATA%\Vanta Journal\
+
   journal.json   your trades, notes and settings
   images/        your screenshots
   backups/       one copy of journal.json per day, newest 14 kept
@@ -133,9 +170,9 @@ Settings can move this folder somewhere else and can export a backup. Back it up
 
 ## Uninstall
 
-1. In Vanta, use Settings → Notion → Disconnect to remove the key, then quit (⌘Q).
-2. Delete `Vanta.app`.
-3. To also delete your journal, delete the folder `~/Library/Application Support/Vanta Journal` (or the folder you chose in Settings). **This cannot be undone.**
+1. In Vanta, use Settings → Notion → Disconnect to remove the key, then quit.
+2. Mac: delete `Vanta.app` from Applications. Windows: Settings › Apps › Installed apps › Vanta › Uninstall.
+3. Your journal stays on purpose. To delete it too, delete the folder shown in [Where your data lives](#where-your-data-lives), or the one you chose in Settings. **This cannot be undone.**
 4. You can also revoke the token at [notion.so/developers/tokens](https://www.notion.so/developers/tokens).
 
 ## Known limitations and bugs
@@ -143,6 +180,8 @@ Settings can move this folder somewhere else and can export a backup. Back it up
 Vanta is early, personal software. Known issues include:
 
 - **The new setup has been tested against a simulated Notion, not yet with real accounts.** If something goes wrong while connecting or creating a journal, please open an issue.
+- **The Windows version has not been tested on a real Windows PC yet.**
+- **Vanta does not update itself.** New versions appear on this page.
 - **Vanta can misread a property.** Check the "Is this right?" screen, and change any match later in Settings → Your journal.
 - **Calculations can be wrong**, for example when a trade has a result but no R. Trades missing a result count as zero, and Vanta tells you how many there are.
 - **Sync goes one way**, from Notion to Vanta, about once a minute while the window is showing. Trades you add in Vanta stay in Vanta, and changes you make in Vanta to a trade that came from Notion can be replaced the next time it changes in Notion.
@@ -176,4 +215,4 @@ Issues and pull requests are welcome, but this is a hobby project: there is **no
 - Other software and services Vanta uses: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 - Please read the [Disclaimer](DISCLAIMER.md) and [Privacy statement](PRIVACY.md).
 
-Mac and macOS are trademarks of Apple Inc. Notion is a trademark of Notion Labs, Inc. Claude is a trademark of Anthropic. Vanta is an independent hobby project and is not affiliated with, endorsed by or sponsored by Apple, Notion, Anthropic, GitHub, any broker or trading platform, or any company with a similar name.
+Mac and macOS are trademarks of Apple Inc. Windows is a trademark of Microsoft Corporation. Notion is a trademark of Notion Labs, Inc. Claude is a trademark of Anthropic. Vanta is an independent hobby project and is not affiliated with, endorsed by or sponsored by Apple, Microsoft, Notion, Anthropic, GitHub, any broker or trading platform, or any company with a similar name.

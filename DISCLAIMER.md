@@ -1,6 +1,6 @@
 # Disclaimer
 
-_Last updated: November 10, 2026_
+_Last updated: December 18, 2026_
 
 By downloading, building, installing or using Vanta ("the Software"), you agree to the terms below. If you do not agree, do not use the Software.
 
@@ -20,7 +20,7 @@ The Software is early, experimental and may contain bugs, errors or security wea
 - import, match or read trades, dates, times or fields incorrectly, from files or from Notion;
 - miss, duplicate or overwrite changes during Notion sync;
 - lose, corrupt or fail to save trades, notes or screenshots;
-- behave differently on versions of macOS or hardware it was not tested on.
+- behave differently on versions of macOS or Windows, or on hardware, it was not tested on.
 
 ## 4. Not for important or critical use
 
@@ -46,7 +46,7 @@ There is no obligation to provide support, fixes, updates, security patches or c
 
 ## 9. Third-party software and services
 
-The Software relies on features of macOS (such as WebKit and the Keychain), on Notion's API if you choose to connect it, and on the open-source JSZip library when importing a Notion export. Those are governed by their own licenses and terms, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The author is not responsible for them. Using Notion's API is subject to Notion's terms.
+The Software relies on features of macOS and Windows (such as WebKit and the Keychain), on Electron in the Windows version, on Notion's API if you choose to connect it, and on the open-source JSZip library when importing a Notion export. Those are governed by their own licenses and terms, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The author is not responsible for them. Using Notion's API is subject to Notion's terms.
 
 ## 10. Use at your own risk
 

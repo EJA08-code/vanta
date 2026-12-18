@@ -1,6 +1,8 @@
 # Third-party notices
 
-Vanta has no bundled third-party code or fonts. It uses the following software and services, each the property of its respective owners and used under its own license or terms.
+The Mac app has no bundled third-party code or fonts. The Windows app includes [Electron](https://www.electronjs.org) (MIT) and, through it, [Chromium](https://www.chromium.org) and its dependencies (BSD-3-Clause and others). Their full license texts are installed next to the app as `LICENSE.electron.txt` and `LICENSES.chromium.html`. The installer is made with [electron-builder](https://www.electron.build) (MIT) and [NSIS](https://nsis.sourceforge.io) (zlib license).
+
+Vanta uses the following software and services, each the property of its respective owners and used under its own license or terms.
 
 ## Loaded only when needed
 
