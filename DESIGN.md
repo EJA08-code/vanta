@@ -71,7 +71,9 @@ No eyebrow labels above headings. No all-caps.
 
 ## Notion
 
-Notion is the source of truth for trades that come from it. Vanta only reads: the Mac app's bridge refuses any request that could write, and the key lives in the Keychain. A trade that disappears from Notion is flagged for review, never deleted automatically.
+Notion is the source of truth for trades that come from it. The Mac app's bridge refuses any request that could edit or delete, and the key lives in the Keychain. The only things it can create are a new private page and an empty journal inside it.
+
+Setup is one screen with three choices. Vanta works out the rest, shows what it understood once, and asks only what it cannot tell. Everything is labelled with the person's own property names. A trade that disappears from Notion is flagged for review, never deleted automatically.
 
 ## Motion
 

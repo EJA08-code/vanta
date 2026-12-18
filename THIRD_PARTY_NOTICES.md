@@ -12,7 +12,8 @@ Vanta has no bundled third-party code or fonts. It uses the following software a
 
 | Service | Notes |
 |---|---|
-| [Notion API](https://developers.notion.com) | Optional. Used read-only with your own integration secret. Subject to Notion's terms and policies. |
+| [Notion API](https://developers.notion.com) | Optional. Used with your own key, to read your journal and, if you ask, to create a new one. Subject to Notion's terms and policies. |
+| [YouTube](https://www.youtube.com) embedded player | Optional. Used only for YouTube links in your Notion pages. Subject to YouTube's Terms of Service and Google's Privacy Policy. |
 
 ## Apple frameworks
 

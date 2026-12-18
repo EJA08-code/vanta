@@ -14,9 +14,10 @@ Reports are read on a best-effort basis. There is no bug bounty and no promise t
 
 ## Design notes
 
-- After you paste the Notion integration secret, it is stored only in the macOS Keychain. It is never written to the journal file, and the page cannot read it back.
-- All Notion requests go through the native app, which allows only a fixed list of read requests (reading page contents, reading the database's fields, checking the integration, searching, and querying the database). Anything else is refused, so Vanta cannot change your Notion workspace.
-- Screenshots are saved as files named by their SHA-256 hash and shown through a private `vanta-img://` address. Links opened from the app are limited to Notion addresses.
+- After you paste the Notion key, it is stored only in the macOS Keychain. It is never written to the journal file, and the page cannot read it back.
+- A personal access token can reach everything its owner can reach, so the limits are in the native app. It allows a fixed list of requests: reading databases, rows and page contents, searching, checking the key, creating one private page at the top of the workspace, and creating a journal database inside a page it just created. Anything else is refused, including every edit and delete. `tests/gate.swift` checks this list.
+- Screenshots are saved as files named by their SHA-256 hash and shown through a private `vanta-img://` address. Links opened from the app are limited to Notion addresses, and to YouTube addresses from inside the video player.
+- YouTube videos play in their own web view with temporary storage, separate from the page that holds your journal. Only a valid 11-character YouTube video ID is accepted.
 - The journal is stored as unencrypted JSON in your user folder, protected by your macOS account and FileVault if enabled.
 - Importing a Notion export ZIP loads the JSZip library from cdnjs.cloudflare.com at that moment.
 - The app is ad-hoc signed and not notarized by Apple.

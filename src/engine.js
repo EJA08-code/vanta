@@ -22,7 +22,7 @@ function calcGross(t){if(blank(t.entry)||blank(t.exit))return null;const dir=t.s
 const dollars=t=>num(t.pnl)-num(t.fees);
 function ptsOf(t){let p=null;if(!blank(t.points))p=num(t.points);else if(!blank(t.entry)&&!blank(t.exit))p=(num(t.exit)-num(t.entry))*(t.side==='Short'?-1:1);if(p==null)return null;
   if(t.outcome==='loss')return -Math.abs(p);if(t.outcome==='win')return Math.abs(p);if(t.outcome==='be')return 0;return p}
-function rMult(t){if(num(t.risk)>0&&(num(t.pnl)||num(t.fees)))return dollars(t)/num(t.risk);const o=t.outcome;if(o==='win'&&num(t.rr)>0)return num(t.rr);if(o==='loss')return -1;if(o==='be')return 0;return null}
+function rMult(t){if(t.rrv!==undefined)return t.rrv;if(num(t.risk)>0&&(num(t.pnl)||num(t.fees)))return dollars(t)/num(t.risk);const o=t.outcome;if(o==='win'&&num(t.rr)>0)return num(t.rr);if(o==='loss')return -1;if(o==='be')return 0;return null}
 function net(t){const u=unitOf();if(u==='points')return ptsOf(t)??0;if(u==='R')return rMult(t)??0;return dollars(t)}
 function outcome(t){if(t.outcome)return t.outcome;const n=dollars(t)||(unitOf()==='points'?ptsOf(t):0)||0;return n>0?'win':n<0?'loss':'be'}
 function modelsOf(t){return [...new Set([t.strategy,...(t.notionTags||[])])].filter(Boolean)}
@@ -34,7 +34,7 @@ function filtered(extra,withMissed){const now=new Date();let from='',to='';
   else if(F.range==='90'){const d=new Date();d.setDate(d.getDate()-89);from=ymd(d)}
   else if(F.range==='ytd'){from=now.getFullYear()+'-01-01'}
   else if(F.range==='custom'){from=F.from;to=F.to}
-  return sortTrades(S.trades.filter(t=>(withMissed||t.outcome!=='missed')&&(!from||t.date>=from)&&(!to||t.date<=to)&&(!F.strategy||modelsOf(t).includes(F.strategy))&&(!F.symbol||rootSym(t.symbol)===F.symbol)&&(!extra||extra(t))))}
+  return sortTrades(S.trades.filter(t=>(withMissed||(t.outcome!=='missed'&&!t.open))&&Object.entries(F.cf||{}).every(([k,v])=>!v||groupKeys(t,k).includes(v))&&(!from||t.date>=from)&&(!to||t.date<=to)&&(!F.strategy||modelsOf(t).includes(F.strategy))&&(!F.symbol||rootSym(t.symbol)===F.symbol)&&(!extra||extra(t))))}
 function byDay(trades){const m=new Map();for(const t of trades){const d=m.get(t.date)||{date:t.date,net:0,n:0,w:0,l:0};d.net+=net(t);d.n++;const o=outcome(t);if(o==='win')d.w++;else if(o==='loss')d.l++;m.set(t.date,d)}return [...m.values()].sort((a,b)=>a.date.localeCompare(b.date))}
 function stats(trades){
   trades=sortTrades(trades);const nets=trades.map(net);const ocs=trades.map(outcome);const sgn=ocs.map(o=>o==='win'?1:o==='loss'?-1:0);
@@ -64,10 +64,16 @@ function score(st){const sc=S.settings.score,T=sc.targets,W=sc.weights;const fin
 function groupKeys(t,by){if(by==='strategy')return modelKeys(t);if(by==='symbol')return [rootSym(t.symbol)||'?'];if(by==='weekday')return [WD[pd(t.date).getDay()]];
   if(by==='hour')return [t.time?t.time.slice(0,2)+':00':'No time'];
   if(by==='mistake')return (t.mistakes&&t.mistakes.length)?t.mistakes:['Clean (no mistakes)'];if(by==='rating')return [t.rating?t.rating+'★':'Unrated'];if(by==='month')return [t.date.slice(0,7)];
-  if(by.startsWith('cf:')){const v=(t.custom||{})[by.slice(3)];if(blank(v))return ['(empty)'];const parts=String(v).split(',').map(x=>x.trim()).filter(Boolean);return parts.length?parts:['(empty)']}return ['All']}
+  if(by==='side')return [t.side?suSide(t.side):'(empty)'];if(by==='tf')return (t.tfs&&t.tfs.length)?t.tfs:['(empty)'];
+  if(by.startsWith('cf:')){const v=(t.custom||{})[by.slice(3)];if(blank(v))return ['(empty)'];const fd=S.settings.customFields.find(c=>c.key===by.slice(3));if(fd&&fd.type==='number')return [numBand(fd,num(v))];const parts=String(v).split(',').map(x=>x.trim()).filter(Boolean);return parts.length?parts:['(empty)']}return ['All']}
+/* Numbers with many different values are compared in four bands of equal size */
+let BANDS={};
+function numBand(f,v){let b=BANDS[f.key];if(!b){const a=S.trades.map(t=>(t.custom||{})[f.key]).filter(x=>!blank(x)).map(num).sort((x,y)=>x-y),u=[...new Set(a)];b=BANDS[f.key]=u.length<=8?{u}:{c:[...new Set([.25,.5,.75].map(q=>a[Math.floor(a.length*q)]))]}}
+  if(b.u)return cfText(f,v);const i=b.c.findIndex(x=>v<x);return i===0?'Under '+cfText(f,b.c[0]):i<0?cfText(f,b.c[b.c.length-1])+' or more':cfText(f,b.c[i-1])+' to '+cfText(f,b.c[i])}
+const bandSort=k=>k==='(empty)'?Infinity:(/^Under/.test(k)?-Infinity:parseFloat(k.replace(/[^\d.-]/g,''))||0);
 function group(trades,by){const m=new Map();for(const t of trades)for(const k of groupKeys(t,by)){if(!m.has(k))m.set(k,[]);m.get(k).push(t)}
   let rows=[...m.entries()].map(([k,ts])=>{const st=stats(ts);return{k,n:st.n,net:st.total,win:st.winRate,pf:st.pf,avg:st.expectancy,avgW:st.avgW,avgL:st.avgL}});
-  const order={weekday:WD};if(by==='weekday')rows.sort((a,b)=>WD.indexOf(a.k)-WD.indexOf(b.k));else if(by==='hour'||by==='month')rows.sort((a,b)=>a.k.localeCompare(b.k));else rows.sort((a,b)=>b.net-a.net);return rows}
+  const order={weekday:WD};if(by==='weekday')rows.sort((a,b)=>WD.indexOf(a.k)-WD.indexOf(b.k));else if(by==='hour'||by==='month')rows.sort((a,b)=>a.k.localeCompare(b.k));else if(by.startsWith('cf:')&&(S.settings.customFields.find(c=>c.key===by.slice(3))||{}).type==='number')rows.sort((a,b)=>bandSort(a.k)-bandSort(b.k));else rows.sort((a,b)=>b.net-a.net);return rows}
 const fmtPF=v=>isFinite(v)?v.toFixed(2):'∞';
 const IMPORT_FIELDS=[['title','Trade name / title',[/^#$/,/^name$/i,/^title$/i,/trade.?name/i]],['date','Date / open time',[/^date$/i,/trade.?date/i,/open.?(date|time)/i,/entry.?(date|time)/i,/opened/i,/date/i]],['time','Time (if separate)',[/^time$/i,/entry.?time/i,/time.?of.?entry/i]],['symbol','Symbol',[/^pair$/i,/symbol/i,/instrument/i,/contract/i,/ticker/i,/market/i]],['side','Side / direction',[/^side$/i,/direction/i,/long.?short/i,/^b\/s$/i,/^type$/i,/action/i]],['qty','Quantity',[/^qty$/i,/quantity/i,/contracts/i,/^size$/i,/qty/i]],['entry','Entry price',[/entry.?price/i,/^entry$/i,/open.?price/i,/avg.?entry/i]],['exit','Exit price',[/exit.?price/i,/^exit$/i,/close.?price/i,/avg.?exit/i]],['pnl','P&L (gross or net)',[/^p&?l$/i,/^pnl$/i,/net.?p/i,/realized/i,/profit/i,/p\/l/i,/pnl/i]],['fees','Fees / commission',[/fee/i,/commission/i]],['outcome','Outcome (Win / Loss / BE)',[/outcome/i,/^result$/i,/win.?loss/i]],['points','Points / handles',[/handle/i,/^points?$/i,/^pts$/i]],['rr','R:R achieved',[/risk.?to.?reward/i,/^r:?r$/i,/r.?multiple/i]],['rating','Rating',[/rating/i,/grade/i]],['strategy','Strategy / model',[/strategy/i,/setup/i,/playbook/i,/^model$/i]],['notes','Notes',[/note/i,/comment/i]],['buyPrice','Buy price (Tradovate style)',[/buy.?price/i]],['sellPrice','Sell price (Tradovate style)',[/sell.?price/i]],['buyTime','Bought time (Tradovate style)',[/bought.?time/i,/buy.?time/i]],['sellTime','Sold time (Tradovate style)',[/sold.?time/i,/sell.?time/i]]];
 let imp=null;

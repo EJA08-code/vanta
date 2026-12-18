@@ -5,7 +5,7 @@ import CryptoKit
 
 /// The Notion key lives only in the macOS Keychain, never in journal.json or in the page.
 enum NotionKey {
-    static let service = "local.vanta.notion"
+    static let service = "io.github.eja08-code.vanta.notion"
     static let account = "integration-secret"
     static var base: [String: Any] { [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service, kSecAttrAccount as String: account] }
     static func get() -> String? {
@@ -22,20 +22,41 @@ enum NotionKey {
     static func forget() { SecItemDelete(base as CFDictionary) }
 }
 
-/// Everything Vanta may ask Notion. Writing is impossible by construction: only reads, plus the two
-/// POST endpoints Notion uses for reading (search and query), are allowed through.
+/// Everything Vanta may ask Notion. It can read, and it can create exactly two things: a new private page in the
+/// person's own workspace, and a journal database inside a page it just made. Nothing here can edit or delete.
 enum NotionGate {
     static let api = "https://api.notion.com"
     static let version = "2026-03-11"
-    static func allows(method: String, path: String) -> Bool {
+    /// Pages Vanta created since it was opened. A journal may only be placed inside one of these.
+    static var made = Set<String>()
+    static func plain(_ id: String) -> String { id.replacingOccurrences(of: "-", with: "").lowercased() }
+
+    static func allows(method: String, path: String, body: String = "") -> Bool {
         let bare = path.split(separator: "?", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init) ?? path
         if bare.contains("..") || bare.contains("//") { return false }
         func matches(_ p: String) -> Bool { bare.range(of: p, options: .regularExpression) != nil }
         switch method {
         case "GET": return matches("^/v1/blocks/[0-9a-fA-F-]{32,36}/children$") || matches("^/v1/data_sources/[0-9a-fA-F-]{32,36}$") || bare == "/v1/users/me"
-        case "POST": return bare == "/v1/search" || matches("^/v1/data_sources/[0-9a-fA-F-]{32,36}/query$")
+        case "POST": return bare == "/v1/search" || matches("^/v1/data_sources/[0-9a-fA-F-]{32,36}/query$") || (path == bare && creates(bare, body))
         default: return false
         }
+    }
+    private static func creates(_ path: String, _ body: String) -> Bool {
+        guard let j = (try? JSONSerialization.jsonObject(with: Data(body.utf8))) as? [String: Any], let parent = j["parent"] as? [String: Any] else { return false }
+        let keys = Set(j.keys)
+        switch path {
+        case "/v1/pages":
+            return keys.isSubset(of: ["parent", "icon", "properties", "children"]) && Set(parent.keys).isSubset(of: ["type", "workspace"]) && parent["workspace"] as? Bool == true
+        case "/v1/databases":
+            guard let page = parent["page_id"] as? String else { return false }
+            return keys.isSubset(of: ["parent", "title", "is_inline", "initial_data_source"]) && Set(parent.keys).isSubset(of: ["type", "page_id"]) && made.contains(plain(page))
+        default: return false
+        }
+    }
+    /// Remembers a page Vanta just created, from Notion's own answer.
+    static func noteCreated(path: String, status: Int, answer: String) {
+        guard path == "/v1/pages", status == 200, let j = (try? JSONSerialization.jsonObject(with: Data(answer.utf8))) as? [String: Any], let id = j["id"] as? String else { return }
+        made.insert(plain(id))
     }
 }
 
@@ -46,7 +67,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     var web: DragWebView!
     let io = DispatchQueue(label: "vanta.io")
     let folderKey = "dataFolder"
-    var defaultDir: URL { FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Vanta") }
+    var defaultDir: URL { FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Vanta Journal") }
     var customDir: URL? { UserDefaults.standard.string(forKey: folderKey).map { URL(fileURLWithPath: $0) } }
     var dataDir: URL { customDir ?? defaultDir }
     var journal: URL { dataDir.appendingPathComponent("journal.json") }
@@ -124,7 +145,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     let net = URLSession(configuration: { let c = URLSessionConfiguration.ephemeral; c.timeoutIntervalForRequest = 30; c.timeoutIntervalForResource = 120; return c }())
 
     func notionCall(_ method: String, _ path: String, _ body: String, key: String, done: @escaping (Int, Double, String) -> Void) {
-        guard NotionGate.allows(method: method, path: path), let url = URL(string: NotionGate.api + path) else { return done(-1, 0, "") }
+        guard NotionGate.allows(method: method, path: path, body: body), let url = URL(string: NotionGate.api + path) else { return done(-1, 0, "") }
         var r = URLRequest(url: url); r.httpMethod = method
         r.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
         r.setValue(NotionGate.version, forHTTPHeaderField: "Notion-Version")
@@ -180,6 +201,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         return .terminateLater
     }
 
+    // MARK: Videos
+    let player = VideoPlayer()
+    static func rect(_ v: Any?) -> CGRect? {
+        guard let a = v as? [NSNumber], a.count == 4 else { return nil }
+        let n = a.map { CGFloat(truncating: $0) }
+        return n[2] > 0 && n[3] > 0 ? CGRect(x: n[0], y: n[1], width: n[2], height: n[3]) : nil
+    }
+    /// The title and preview picture of one YouTube video. Either may be missing, for example for a private video.
+    func videoInfo(_ id: String, done: @escaping ([String: Any]) -> Void) {
+        func get(_ s: String, _ then: @escaping (Data?) -> Void) {
+            net.dataTask(with: URLRequest(url: URL(string: s)!)) { d, r, _ in
+                let ok = (r as? HTTPURLResponse)?.statusCode == 200
+                DispatchQueue.main.async { then(ok ? d : nil) }
+            }.resume()
+        }
+        get("https://www.youtube.com/oembed?format=json&url=https://youtu.be/\(id)") { d in
+            var out: [String: Any] = [:]
+            if let d = d, let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any], let t = j["title"] as? String { out["title"] = t }
+            let finish = { (p: Data?) in if let p = p { out["base64"] = p.base64EncodedString(); out["type"] = "image/jpeg" }; done(out) }
+            get("https://i.ytimg.com/vi/\(id)/maxresdefault.jpg") { big in
+                if big != nil { finish(big) } else { get("https://i.ytimg.com/vi/\(id)/hqdefault.jpg", finish) }
+            }
+        }
+    }
+
     // MARK: Bridge
     func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage, replyHandler reply: @escaping (Any?, String?) -> Void) {
         guard let body = m.body as? [String: Any], let action = body["action"] as? String else { return reply(nil, "bad message") }
@@ -222,21 +268,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             reply(["connected": NotionKey.get() != nil], nil)
         case "notionSetKey":
             let key = (body["key"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !key.isEmpty else { return reply(["ok": false, "error": "Paste your Notion secret first."], nil) }
+            guard !key.isEmpty else { return reply(["ok": false, "error": "Paste your Notion key first."], nil) }
             notionCall("GET", "/v1/users/me", "", key: key) { status, _, _ in
                 if status == 200 {
                     if NotionKey.set(key) { reply(["ok": true], nil) }
                     else { reply(["ok": false, "error": "The key works, but your Mac's Keychain would not save it."], nil) }
                 } else if status == 0 { reply(["ok": false, "error": "Notion could not be reached. Check your internet and try again."], nil) }
-                else { reply(["ok": false, "error": "Notion did not accept that key. Copy the secret again and paste it here."], nil) }
+                else { reply(["ok": false, "error": "Notion did not accept that key. Copy it again and paste it here."], nil) }
             }
         case "notionForget":
             NotionKey.forget(); reply(true, nil)
         case "notionRequest":
             let method = body["method"] as? String ?? "", path = body["path"] as? String ?? "", text = body["body"] as? String ?? ""
-            guard NotionGate.allows(method: method, path: path) else { return reply(nil, "Vanta only reads from Notion.") }
+            guard NotionGate.allows(method: method, path: path, body: text) else { return reply(nil, "Vanta never edits or deletes anything in Notion.") }
             guard let key = NotionKey.get() else { return reply(["status": 401, "retryAfter": 0, "body": "{}"], nil) }
-            notionCall(method, path, text, key: key) { status, retry, out in reply(["status": status, "retryAfter": retry, "body": out], nil) }
+            notionCall(method, path, text, key: key) { status, retry, out in NotionGate.noteCreated(path: path, status: status, answer: out); reply(["status": status, "retryAfter": retry, "body": out], nil) }
         case "notionImage":
             guard let s = body["url"] as? String, let u = URL(string: s), u.scheme == "https" || NotionGate.api.hasPrefix("http://") else { return reply(nil, "That image address is not allowed.") }
             net.dataTask(with: URLRequest(url: u)) { d, resp, err in
@@ -247,6 +293,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
                     reply(["base64": d.base64EncodedString(), "type": mime.hasPrefix("image/") ? mime : "image/png"], nil)
                 }
             }.resume()
+        case "videoInfo":
+            guard let id = body["id"] as? String, VideoPlayer.valid(id) else { return reply(nil, "That video is not supported.") }
+            videoInfo(id) { reply($0, nil) }
+        case "videoPlay":
+            guard let id = body["id"] as? String, VideoPlayer.valid(id), let r = Self.rect(body["rect"]) else { return reply(nil, "That video is not supported.") }
+            player.onEscape = { [weak self] in self?.web.evaluateJavaScript("window.vantaCloseVideo()") }
+            player.play(id, start: (body["start"] as? NSNumber)?.intValue ?? 0, at: r, over: web); reply(true, nil)
+        case "videoMove":
+            if let r = Self.rect(body["rect"]) { player.move(to: r, over: web) }
+            reply(true, nil)
+        case "videoStop":
+            player.stop(); window.makeFirstResponder(web); reply(true, nil)
         case "noDrag":
             let rects = (body["rects"] as? [[Double]]) ?? []
             web.noDrag = rects.compactMap { $0.count == 4 ? CGRect(x: $0[0], y: $0[1], width: $0[2], height: $0[3]) : nil }
@@ -371,6 +429,63 @@ final class DragWebView: WKWebView {
         if e.clickCount == 2 {
             (UserDefaults.standard.string(forKey: "AppleActionOnDoubleClick") ?? "Maximize") == "Minimize" ? window?.performMiniaturize(nil) : window?.performZoom(nil)
         } else { window?.performDrag(with: e) }
+    }
+}
+
+/// Plays one YouTube video in its own web view, placed over the page. YouTube refuses to play inside a local file,
+/// and keeping it apart means its code never shares a page with the journal. Nothing it stores outlives the app.
+final class VideoPlayer: NSObject, WKNavigationDelegate, WKUIDelegate {
+    static let base = URL(string: "https://eja08-code.github.io/")!
+    static func valid(_ id: String) -> Bool { id.range(of: "^[A-Za-z0-9_-]{11}$", options: .regularExpression) != nil }
+    private var view: WKWebView?
+    private var keys: Any?
+    var onEscape: (() -> Void)?
+
+    private func frame(_ r: CGRect, _ host: NSView) -> CGRect {
+        host.isFlipped ? r : CGRect(x: r.minX, y: host.bounds.height - r.maxY, width: r.width, height: r.height)
+    }
+    func play(_ id: String, start: Int, at r: CGRect, over host: NSView) {
+        stop()
+        let cfg = WKWebViewConfiguration()
+        cfg.websiteDataStore = .nonPersistent()
+        cfg.mediaTypesRequiringUserActionForPlayback = []
+        cfg.preferences.isElementFullscreenEnabled = true
+        let v = WKWebView(frame: frame(r, host), configuration: cfg)
+        v.navigationDelegate = self; v.uiDelegate = self
+        v.setValue(false, forKey: "drawsBackground")
+        v.wantsLayer = true; v.layer?.cornerRadius = 6; v.layer?.masksToBounds = true
+        let src = "https://www.youtube-nocookie.com/embed/\(id)?autoplay=1&playsinline=1&rel=0&start=\(max(0, start))"
+        v.loadHTMLString("<!doctype html><meta name=referrer content=strict-origin-when-cross-origin><style>html,body{margin:0;height:100%;overflow:hidden}iframe{border:0;width:100%;height:100%;display:block}</style><iframe src=\"\(src)\" allow=\"autoplay; encrypted-media; fullscreen; picture-in-picture\" referrerpolicy=\"strict-origin-when-cross-origin\" allowfullscreen></iframe>", baseURL: Self.base)
+        host.addSubview(v); view = v
+        host.window?.makeFirstResponder(v)
+        // The player has the keyboard, so the page cannot see Esc. In full screen, Esc only leaves full screen.
+        keys = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] e in
+            guard e.keyCode == 53, let self = self, let v = self.view, v.fullscreenState == .notInFullscreen else { return e }
+            self.onEscape?(); return nil
+        }
+    }
+    func move(to r: CGRect, over host: NSView) {
+        guard let v = view, v.fullscreenState == .notInFullscreen else { return }
+        v.frame = frame(r, host)
+    }
+    func stop() {
+        if let k = keys { NSEvent.removeMonitor(k); keys = nil }
+        guard let v = view else { return }
+        view = nil; v.closeAllMediaPresentations(completionHandler: nil)
+        v.navigationDelegate = nil; v.uiDelegate = nil; v.loadHTMLString("", baseURL: nil); v.removeFromSuperview()
+    }
+    /// Links inside the player, such as "Watch on YouTube", open in the default browser.
+    private func openOutside(_ u: URL?) {
+        guard let u = u, u.scheme == "https", let h = u.host, h == "youtu.be" || h == "youtube.com" || h.hasSuffix(".youtube.com") else { return }
+        NSWorkspace.shared.open(u)
+    }
+    func webView(_ w: WKWebView, decidePolicyFor a: WKNavigationAction, decisionHandler h: @escaping (WKNavigationActionPolicy) -> Void) {
+        guard let t = a.targetFrame else { openOutside(a.request.url); return h(.cancel) }
+        if !t.isMainFrame || a.request.url == Self.base || a.request.url?.scheme == "about" { return h(.allow) }
+        openOutside(a.request.url); h(.cancel)
+    }
+    func webView(_ w: WKWebView, createWebViewWith c: WKWebViewConfiguration, for a: WKNavigationAction, windowFeatures f: WKWindowFeatures) -> WKWebView? {
+        openOutside(a.request.url); return nil
     }
 }
 

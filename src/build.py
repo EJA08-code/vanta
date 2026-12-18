@@ -6,6 +6,8 @@ css = (root / "styles.css").read_text(encoding="utf-8")
 engine = (root / "engine.js").read_text(encoding="utf-8")
 notion = (root / "notion.js").read_text(encoding="utf-8")
 ui = (root / "ui.js").read_text(encoding="utf-8")
+detect = (root / "detect.js").read_text(encoding="utf-8")
+setup = (root / "setup.js").read_text(encoding="utf-8")
 icon = base64.b64encode((root.parent / "assets" / "favicon.svg").read_bytes()).decode()
 paths = re.findall(r'<path d="([^"]+)"', (root.parent / "assets" / "logo-white.svg").read_text())
 assert len(paths) == 2
@@ -42,7 +44,9 @@ html = f"""<!doctype html>
 'use strict';
 {engine}
 {notion}
-{ui}</script>
+{detect}
+{ui}
+{setup}</script>
 </body>
 </html>
 """
