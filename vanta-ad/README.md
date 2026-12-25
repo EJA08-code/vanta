@@ -22,6 +22,8 @@ Needs Node 20+, Python 3 and ffmpeg. `capture` also needs Playwright. On a machi
 | `src/engine/overlay.js` | Titles and the closing mark |
 | `scripts/` | Capture, score, render, stills and checks |
 
+The finished videos are left out of git because of their size: `npm run render` recreates them exactly.
+
 The interface is set in Inter, because Apple's SF Pro may not be used outside Apple platforms. To use SF Pro, run the capture on your Mac without the font override in `scripts/app.mjs`.
 
 Fonts: Inter, Caveat, Reenie Beanie and Nanum Pen Script, all under the SIL Open Font License. Remotion is free for individuals and small teams; larger companies need its licence.

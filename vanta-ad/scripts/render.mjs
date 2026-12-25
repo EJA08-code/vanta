@@ -6,7 +6,7 @@ const ad = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), argv =
 const q = +opt('q', 1), samples = +opt('samples', 1), step = +opt('step', 1), tag = opt('out', ''), conc = +opt('concurrency', 4), from = +opt('from', 0), to = +opt('to', 1799), only = argv.find((a, i) => /^(vertical|wide)$/.test(a) && !argv[i - 1]?.startsWith('--'));
 const FF = process.env.FFMPEG || 'ffmpeg', browserExecutable = process.env.CHROME || (existsSync('/opt/pw-browsers/chromium_headless_shell') ? '/opt/pw-browsers/chromium_headless_shell' : undefined), chromiumOptions = { gl: process.env.GL || 'swangle' };
 const serveUrl = await bundle({ entryPoint: path.join(ad, 'src/index.ts'), publicDir: path.join(ad, 'public') });
-const THUMB = { vertical: 28.9, wide: 28.9 };
+const THUMB = { vertical: 2.6, wide: 2.6 }; // seconds: the closed candle under the hook line
 for (const id of only ? [only] : ['vertical', 'wide']) {
   const inputProps = { format: id === 'vertical' ? 'v' : 'w', q, samples, sound: false }, dir = path.join(ad, 'out/frames', `${id}${tag && '-' + tag}`); mkdirSync(dir, { recursive: true });
   const composition = await selectComposition({ serveUrl, id, inputProps, browserExecutable, chromiumOptions, timeoutInMilliseconds: 240000 });

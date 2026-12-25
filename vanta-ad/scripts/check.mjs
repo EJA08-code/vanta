@@ -1,7 +1,7 @@
 // Checks the finished files: size, length, frame rate, every frame present, black or repeated frames, audio peaks, colour tags.
 import { execFile } from 'node:child_process'; import { promisify } from 'node:util'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 const run = promisify(execFile), ad = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'); let bad = 0; const say = (ok, m) => { if (!ok) bad++; console.log((ok ? 'ok    ' : 'FAIL  ') + m); };
-await Promise.all([['vertical', 1080, 1920], ['wide', 1920, 1080]].map(async ([id, w, h]) => { const f = path.join(ad, `vanta-ad-${id}.mp4`), o = { maxBuffer: 1 << 28 };
+const only = process.argv[2]; await Promise.all([['vertical', 1080, 1920], ['wide', 1920, 1080]].filter(x => !only || x[0] === only).map(async ([id, w, h]) => { const f = path.join(ad, `vanta-ad-${id}.mp4`), o = { maxBuffer: 1 << 28 };
   const [p, v, a] = await Promise.all([run('ffprobe', ['-v', 'error', '-count_packets', '-show_streams', '-show_format', '-of', 'json', f], o),
     run('ffmpeg', ['-hide_banner', '-nostats', '-i', f, '-an', '-vf', 'scale=270:-2,blackframe=amount=100:threshold=20,signalstats,metadata=print:key=lavfi.signalstats.YDIF:file=-', '-f', 'null', '-'], o),
     run('ffmpeg', ['-hide_banner', '-nostats', '-i', f, '-vn', '-af', 'astats=measure_perchannel=none,ebur128=peak=true', '-f', 'null', '-'], o)]);
