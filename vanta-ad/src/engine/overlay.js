@@ -29,5 +29,5 @@ export function drawOverlay(g, t, f, W, H) {
   if (t >= HAND) { const m = MARK[f]; markAt(g, t, f, false);
     const s = v ? 200 : 186, x = m.cx + m.size / 2 + (v ? 46 : 44), q = 1 - outP(t, 27.55, 28.35, 4); g.save(); g.beginPath(); g.rect(m.cx + m.size / 2 + 14, 0, 2000, 3000); g.clip(); text('Vanta', x - q * 120, m.cy + s * .365, s, smooth(t, 27.55, 27.95)); g.restore();
     text('The lesson shouldn’t.', v ? 540 : 960, m.cy + (v ? 250 : 218) + rise(28, .6) * .7, v ? 76 : 66, smooth(t, 28, 28.4), { al: 'center', w: 500, ls: -.025 }); }
-  const s1 = v ? .35 * (1 - smooth(t, 1.9, 2.4)) : 0, s5 = smooth(t, 16.2, 16.5) * (1 - smooth(t, 21.6, 21.9)) * .93; return { scrimT: v ? Math.max(s1, s5) : 0, scrimB: v ? 0 : s5 };
+  const s1 = v ? .35 * (1 - smooth(t, 1.9, 2.4)) : 0, s5 = smooth(t, 16.2, 16.5) * (1 - smooth(t, 21.6, 21.9)) * .93; return { scrimT: v ? Math.max(s1, s5) : 0, scrimB: v ? 0 : s5, scrimL: v ? 0 : .97 * smooth(t, 16.2, 16.5) * (1 - smooth(t, 17.75, 18)) }; // scrimL: clears the form fields behind 'Write it down.'
 }

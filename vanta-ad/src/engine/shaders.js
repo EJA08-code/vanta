@@ -81,12 +81,12 @@ export const post = {
   down: `precision highp float; varying vec2 vUv; uniform sampler2D t; uniform vec2 px; void main(){ vec3 c=texture2D(t,vUv).rgb*4.; c+=texture2D(t,vUv+px*vec2(1,1)).rgb+texture2D(t,vUv+px*vec2(-1,1)).rgb+texture2D(t,vUv+px*vec2(1,-1)).rgb+texture2D(t,vUv+px*vec2(-1,-1)).rgb; gl_FragColor=vec4(c/8.,1.); }`,
   up: `precision highp float; varying vec2 vUv; uniform sampler2D t; uniform vec2 px; uniform float k; void main(){ vec3 c=vec3(0.); c+=texture2D(t,vUv+px*vec2(-2,0)).rgb+texture2D(t,vUv+px*vec2(2,0)).rgb+texture2D(t,vUv+px*vec2(0,2)).rgb+texture2D(t,vUv+px*vec2(0,-2)).rgb; c+=2.*(texture2D(t,vUv+px*vec2(-1,1)).rgb+texture2D(t,vUv+px*vec2(1,1)).rgb+texture2D(t,vUv+px*vec2(1,-1)).rgb+texture2D(t,vUv+px*vec2(-1,-1)).rgb); gl_FragColor=vec4(c/12.*k,1.); }`,
   // grade: warm the app's cool white to ivory, soft shoulder, vignette, fine grain (also stops banding in the blacks)
-  out: `precision highp float; varying vec2 vUv; uniform sampler2D t,b,ov; uniform vec2 res,dir; uniform float seed,bloom,scrimT,scrimB,vig;
+  out: `precision highp float; varying vec2 vUv; uniform sampler2D t,b,ov; uniform vec2 res,dir; uniform float seed,bloom,scrimT,scrimB,scrimL,vig;
   float h(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33+seed); return fract((q.x+q.y)*q.z); }
   vec3 enc(vec3 c){ return mix(c*12.92,1.055*pow(max(c,0.),vec3(1./2.4))-.055,step(.0031308,c)); }
   void main(){ vec3 c=vec3(0.); if(dot(dir,dir)>0.){ for(int i=0;i<9;i++) c+=texture2D(t,vUv+dir*(float(i)-4.)/9.).rgb; c/=9.; } else c=texture2D(t,vUv).rgb;
    c+=texture2D(b,vUv).rgb*bloom; c*=vec3(1.03,.985,.90); vec2 q=(vUv-.5)*vec2(min(1.,res.x/res.y*1.25),min(1.,res.y/res.x*1.25)); c*=1.-vig*smoothstep(.18,.72,length(q));
-   c*=1.-scrimT*smoothstep(.62,.80,vUv.y); c*=1.-scrimB*smoothstep(.40,.12,vUv.y);
+   c*=1.-scrimT*smoothstep(.62,.80,vUv.y); c*=1.-scrimB*smoothstep(.40,.12,vUv.y); c*=1.-scrimL*smoothstep(.31,.22,vUv.y);
    vec4 o=texture2D(ov,vUv); if(o.a>.002){ vec3 q2=o.rgb/o.a; o.rgb=mix(q2/12.92,pow((q2+.055)/1.055,vec3(2.4)),step(.04045,q2))*o.a; } c=c*(1.-o.a); c+=vec3(.0011,.0010,.0009);
    float mx=max(c.r,max(c.g,c.b)); if(mx>.6){ float m2=1.-exp(-(mx-.6)/.55)*.4; vec3 hue=c*(m2/mx); c=mix(hue,min(vec3(1.),c),.10); c=mix(c,vec3(m2),smoothstep(1.4,7.,mx)*.55); } c+=o.rgb; c=enc(clamp(c,0.,1.)); float g=h(gl_FragCoord.xy)+h(gl_FragCoord.yx+71.)-1.; c+=g*(.010+.012*(1.-c.g)*step(.0,1.)*.5); gl_FragColor=vec4(c,1.); }`
 };
