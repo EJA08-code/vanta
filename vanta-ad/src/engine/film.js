@@ -148,7 +148,7 @@ export async function createFilm(canvas, { format: f, base, quality = 1 }) {
     solid.forEach((o, i) => { o.visible = shown[i]; }); for (const o of seeThrough) { o.material.colorWrite = true; o.material.depthWrite = false; } common.uCut.value = 0; }
   const reCam = new THREE.PerspectiveCamera(), reVP = new THREE.Matrix4(), shift = V(0, 0, 0), hA = V(0, 0, 0), hB = V(0, 0, 0);
   const px = (a, b) => { const v = V(0, 0, -1).applyQuaternion(b.quat).applyQuaternion(a.quat.clone().invert()); const k = H / 2 / Math.tan(a.fov * Math.PI / 360); return [v.x / -v.z * k, v.y / -v.z * k]; };
-  function samples(t) { const d = .8 / T.FPS, a = T.camera(t, f, L), b = T.camera(t + d, f, L), m = Math.hypot(...px(a, b)) / W * 1080; const spd = a.pos.distanceTo(b.pos) / d; const fly = t < 2 ? 18 : t > 2.9 && t < 7 ? 30 : t >= 7 && t < 11 ? 22 : t >= 11 && t < 15 ? 36 : t < 16.4 ? 28 : 16; return clamp(Math.round(Math.max(fly, m / 5) * quality), 4, 48); }
+  function samples(t) { const d = .8 / T.FPS, a = T.camera(t, f, L), b = T.camera(t + d, f, L), m = Math.hypot(...px(a, b)) / W * 1080; const spd = a.pos.distanceTo(b.pos) / d; const fly = t < 2 ? 18 : t > 2.9 && t < 7 ? 30 : t >= 7 && t < 11 ? 22 : t >= 11 && t < 15 ? 36 : t < 16.4 ? 28 : t > 21.7 && t < 22.15 ? 44 : 16; return clamp(Math.round(Math.max(fly, m / 5) * quality), 4, 48); }
   function render(frame) {
     const t0 = frame / T.FPS, sh = .8 / T.FPS, N = samples(t0); R.setRenderTarget(acc); R.setClearColor(0, 0); R.clear();
     // the last shot ends locked and the marks are flat, so sub-frames stay inside one side of every hard cut

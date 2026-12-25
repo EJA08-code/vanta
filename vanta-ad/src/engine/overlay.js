@@ -22,7 +22,9 @@ export function drawOverlay(g, t, f, W, H) {
   { const s = v ? 168 : 156, x = v ? 90 : 130, y = v ? 400 : 500, sx = -(outP(t, 2.78, 3.1, 1) ** 2.2) * 2600, on = t < 3.1; if (on) { text('The trade', x + sx, y + rise(.3), s, smooth(t, .3, .6)); if (t >= 1.75) text('ends.', x + sx * 1.05, y + s * 1.0, s, 1); } }
   // 5. three features, three words at most
   const cap = (s, a, b) => text(s, v ? 90 : 120, (v ? 440 : 930) + rise(a), v ? 95 : 104, io(a, b)); cap('Write it down.', 16.3, 17.95); cap('Every day, noted.', 18.25, 19.95); cap('Lessons come back.', 20.25, 21.75);
-  text('Sample data', v ? 90 : 1800, v ? (t < 16 ? 1392 : 290) : 1016, v ? 27 : 23, .5 * smooth(t, 13.05, 13.25) * (1 - smooth(t, 25.7, 26)), { w: 500, ls: 0, al: v ? 'left' : 'right' });
+  // the label stays up for as long as sample figures do; in vertical it steps down while a card's title passes behind it
+  const tagOn = .5 * smooth(t, 13.05, 13.25) * (1 - smooth(t, 25.7, 26)), low = v ? smooth(t, 21.85, 22) * (1 - smooth(t, 22.6, 22.72)) : 0, tagAt = (y, a) => text('Sample data', v ? 90 : 1800, y, v ? 27 : 23, tagOn * a, { w: 500, ls: 0, al: v ? 'left' : 'right' });
+  tagAt(v ? (t < 16 ? 1392 : 290) : 1016, 1 - low); if (low) tagAt(1490, low);
   // 7. the halves open into the mark
   if (t >= HAND) { const m = MARK[f]; markAt(g, t, f, false);
     const s = v ? 200 : 186, x = m.cx + m.size / 2 + (v ? 46 : 44), q = 1 - outP(t, 27.55, 28.35, 4); g.save(); g.beginPath(); g.rect(m.cx + m.size / 2 + 14, 0, 2000, 3000); g.clip(); text('Vanta', x - q * 120, m.cy + s * .365, s, smooth(t, 27.55, 27.95)); g.restore();
