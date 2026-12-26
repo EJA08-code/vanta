@@ -47,7 +47,7 @@ voice(7, .7, .42, 0, x => Math.sin(TAU * (38 * x + 1.4 * (1 - Math.exp(-x * 20))
 // reversed swell into 0:11
 { const v = svf(); voice(10.35, .66, .20, 0, x => v(rnd(), 400 + 3800 * (x / .66) ** 2, .4)[1] * (x / .66) ** 3); } glass(11, 74, .10, 1.2);
 // window layers click home, rising; then the interface
-[[12.5, 62], [13, 65], [13.5, 69], [13.75, 70], [14, 72], [14.5, 74], [14.75, 77], [15, 81]].forEach(([t, n], i) => { glass(t, n, .065, .45, (i % 2 ? .4 : -.4)); tick(t, .22, i % 2 ? .4 : -.4, 2600); });
+Object.values(T.ARR).map((t, i) => [t, [62, 65, 69, 70, 72, 74, 77, 81][i]]).forEach(([t, n], i) => { glass(t, n, .065, .45, (i % 2 ? .4 : -.4)); tick(t, .22, i % 2 ? .4 : -.4, 2600); });
 { const ty = L.wnote.type, n = ty.text.length; let last = 0; for (let i = 0; i < n; i++) { const t = T.TYPE[0] + (T.TYPE[1] - T.TYPE[0]) * (i + .5) / n; if (ty.text[i] === ' ' || t - last < .038) continue; last = t; tick(t, .11 + .04 * Math.abs(rnd()), -.3 + .6 * i / n, 1900 + 900 * Math.abs(rnd())); } }
 glass(18.42, 74, .10, .9, -.2); glass(18.55, 81, .05, .9, .2); [[20.4, 69], [20.65, 72], [20.9, 74], [21.15, 77], [21.35, 81]].forEach(([t, n], i) => glass(t, n, .06, .7, -.4 + i * .2));
 // drop on to the entry, then the landscape opens

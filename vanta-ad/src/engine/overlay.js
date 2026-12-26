@@ -23,7 +23,7 @@ export function drawOverlay(g, t, f, W, H) {
   // 5. three features, three words at most
   const cap = (s, a, b) => text(s, v ? 90 : 120, (v ? 440 : 930) + rise(a), v ? 95 : 104, io(a, b)); cap('Write it down.', 16.3, 17.95); cap('Every day, noted.', 18.25, 19.95); cap('Lessons come back.', 20.25, 21.75);
   // the label stays up for as long as sample figures do; in vertical it steps down while a card's title passes behind it
-  const tagOn = .5 * smooth(t, 13.05, 13.25) * (1 - smooth(t, 25.7, 26)), low = v ? smooth(t, 21.85, 22) * (1 - smooth(t, 22.6, 22.72)) : 0, tagAt = (y, a) => text('Sample data', v ? 90 : 1800, y, v ? 27 : 23, tagOn * a, { w: 500, ls: 0, al: v ? 'left' : 'right' });
+  const tagOn = .5 * smooth(t, 12.2, 12.4) * (1 - smooth(t, 25.7, 26)), low = v ? smooth(t, 21.85, 22) * (1 - smooth(t, 22.6, 22.72)) : 0, tagAt = (y, a) => text('Sample data', v ? 90 : 1800, y, v ? 27 : 23, tagOn * a, { w: 500, ls: 0, al: v ? 'left' : 'right' });
   tagAt(v ? (t < 16 ? 1392 : 290) : 1016, 1 - low); if (low) tagAt(1490, low);
   // 7. the halves open into the mark
   if (t >= HAND) { const m = MARK[f]; markAt(g, t, f, false);

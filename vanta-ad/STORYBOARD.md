@@ -25,7 +25,7 @@ All on-screen data is an invented sample journal (`sample/journal.mjs`), labelle
 | 1 | 0-3 | Macro push-in, long lens, shallow focus | Light pours from the open seam of the candle. "The trade" ... it snaps shut ... "ends." | Candle bolts sideways, camera whips after it |
 | 2 | 3-7 | Whip pan, then FPV chase | Hundreds of candles, scribbles and timestamps. A near miss on every beat, banking into turns | Candle brakes, camera overshoots, lens slams long |
 | 3 | 7-11 | Dolly zoom: camera in, lens out | Sound drops out. Candle holds its size, the chaos stretches away. Time slows to a stop | One held frame, then time resumes on the beat |
-| 4 | 11-16 | 180-degree orbit around the candle | Fragments fly in and become the window, one real layer at a time | Candle leads the camera into the screen |
+| 4 | 11-16 | 180-degree orbit around the candle, then a one-second hold | Fragments fly in and become the window, one real layer at a time; complete by 14.3 s | Candle leads the camera into the screen |
 | 5 | 16-22 | Macro tracking, two rack focuses | Lesson is typed, its day is found, the lesson comes back | Candle drops from the quote to its entry below |
 | 6 | 22-26 | Crane up and pull back | One entry becomes an ordered landscape of entries | Lights go out inward, back to the candle |
 | 7 | 26-30 | Slow settle, locked by 28.5 | Candle opens into the Vanta mark. "Vanta / The lesson shouldn't." | Clean final note |

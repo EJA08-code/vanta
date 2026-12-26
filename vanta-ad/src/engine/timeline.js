@@ -41,6 +41,8 @@ export const winPoint = (f, px, py, z) => { const W = WIN[f]; return V((px - W.w
 /* ---- stage for the macro shot and the landscape, far away from the chaos ---- */
 export const ST = V(0, 500, 0), st = (x, y, z) => V(x, y, z).add(ST);
 export const PL = { w: { A: st(0, 0, 0), B: st(8.2, 0, -2.6), C: st(18.2, 0, 1), G: st(18.4, -5, 3) }, v: { A: st(0, 0, 0), B: st(5.4, 0, -2.6), C: st(10.8, 0, 1), G: st(10.9, -5.2, 3) } };
+// when each piece of the window lands: on the beat, and all done by 14.3 s so the finished window holds for a second
+export const ARR = { plate: 12, side: 12.25, total: 12.75, bar: 13, curve: 13.25, stats: 13.5, past: 13.75, month: 14 };
 export const TYPE = [16.2, 17.62], READ = [20.35, 21.35];
 
 function typedAt(type, k) { const x = clamp(k) * type.out.length, i = Math.floor(x), a = type.out[Math.max(0, i - 1)], b = type.out[Math.min(type.out.length - 1, i)]; if (k <= 0) return { line: 0, x: 0 }; return a[0] === b[0] ? { line: a[0], x: lerp(a[1], b[1], x - i) } : { line: b[0], x: b[1] * (x - i) }; }
@@ -56,7 +58,7 @@ export function hero(t, f, L) {
     o.tiltX = w * .5 * Math.sin(t * 4.3); o.tiltZ = -w * .75 + ring(t, 6.7, 14, 5) * .25; o.gap = 0; o.glow = 1 + .1 * w; o.scale = 1 + .55 * w; return o; }
   if (t < 16) { o.pos = E_.clone(); o.yaw = -.25 + 5.25 * .12 + Math.PI * 2 - 1.1 + (worldTime(t) - 7) * .16; o.tiltZ = ring(t, 6.7, 14, 5) * .25;
     o.glow = 1 - .3 * smooth(t, 8, 9.6) + .12 * Math.sin((t - 9) * Math.PI) * smooth(t, 9, 9.5) * (1 - smooth(t, 10.8, 11)) + .8 * smooth(t, 11, 11.2) * (1 - smooth(t, 11.2, 12.5));
-    if (L) { const d = L[f + '-dot'], p = winPoint(f, d.x, d.y, .34), k = settle(t, 13.1, 15, .03); o.pos = mix(o.pos, p, k); o.pos.addScaledVector(UP, .5 * Math.sin(Math.PI * clamp(k))); o.scale = lerp(1, .26, k); }
+    if (L) { const d = L[f + '-dot'], p = winPoint(f, d.x, d.y, .34), k = settle(t, 12.5, 14.2, .03); o.pos = mix(o.pos, p, k); o.pos.addScaledVector(UP, .5 * Math.sin(Math.PI * clamp(k))); o.scale = lerp(1, .26, k); }
     return o; }
   const { A, B, C, G } = PL[f], GY = G.y; o.scale = .26; o.yaw = .5 + (t - 16) * .6;
   const nt = L[f + 'note'], qt = L[f + 'quote'];
@@ -94,12 +96,12 @@ export function camera(t, f, L) {
       pos.lerp(E_.clone().addScaledVector(DIR, -CAM_END), smooth(t, 6.6, 7)); look.lerp(E_, smooth(t, 6.6, 7));
       focus = pos.distanceTo(h); ap = lerp(ap, .035, k); shake = .02 * smooth(t, 3, 3.6) * (1 - smooth(t, 6.4, 7)) + .004; }
   } else if (t < 16) {
-    const th = Math.PI * settle(t, 11, 14.9, .035) - (v ? .1 : .2) * smooth(t, 14, 15.4), W = WIN[f], far = v ? 10.6 : 7.6;
-    const kick = ring(t, 7, 11, 5) * .35, k = inOut(t, 11.1, 14.6, 2); const d0 = dollyD(t), d = lerp(d0, far, k) + kick, tan0 = HOLD[f] / d0;
-    const H = hero(t, f, L).pos, c = mix(E_, WC, smooth(t, 12, 14.6)); fov = lerp(fovOf(tan0), 32, k);
-    pos = DIR.clone().multiplyScalar(-1).applyAxisAngle(UP, th).multiplyScalar(d).add(c); pos.y += 1.5 * Math.sin(Math.PI * smooth(t, 11, 14.9)) + .25 * k; look = c.clone(); roll = -.12 * Math.sin(Math.PI * smooth(t, 11.1, 14.4));
+    const th = Math.PI * settle(t, 11, 14.3, .035) - (v ? .1 : .2) * smooth(t, 13.8, 15.6), W = WIN[f], far = v ? 10.6 : 7.6;
+    const kick = ring(t, 7, 11, 5) * .35, k = inOut(t, 11.1, 14.1, 2); const d0 = dollyD(t), d = lerp(d0, far, k) + kick, tan0 = HOLD[f] / d0;
+    const H = hero(t, f, L).pos, c = mix(E_, WC, smooth(t, 11.8, 14.1)); fov = lerp(fovOf(tan0), 32, k);
+    pos = DIR.clone().multiplyScalar(-1).applyAxisAngle(UP, th).multiplyScalar(d).add(c); pos.y += 1.5 * Math.sin(Math.PI * smooth(t, 11, 14.3)) + .25 * k; look = c.clone(); roll = -.12 * Math.sin(Math.PI * smooth(t, 11.1, 14));
     focus = pos.distanceTo(t < 13 ? H : c); ap = lerp(.05, .018, smooth(t, 7, 9.5)); shake = lerp(.004, .01, smooth(t, 11, 11.5));
-    const z = inP(t, 15.3, 16, 2.6); if (z > 0) { const q = H.clone().addScaledVector(DIR, macroD(f) * .9).addScaledVector(SIDE, .1); pos.lerp(q, z); look.lerp(H, smooth(t, 15.25, 15.85)); fov = lerp(32, 34, z); focus = pos.distanceTo(H); }
+    const z = inP(t, 15.35, 16, 2.6); if (z > 0) { const q = H.clone().addScaledVector(DIR, macroD(f) * .9).addScaledVector(SIDE, .1); pos.lerp(q, z); look.lerp(H, smooth(t, 15.25, 15.85)); fov = lerp(32, 34, z); focus = pos.distanceTo(H); }
   } else {
     const { A, B, C, G } = PL[f], S = stations(f), k1 = settle(t, 17.72, 18.5, .045), k2 = settle(t, 19.72, 20.5, .045), dr = (a, b, n) => S[n].drift.clone().multiplyScalar(t - (a + b) / 2);
     const pA = S[0].pos.clone().add(dr(16, 18, 0)), pB = S[1].pos.clone().add(dr(18, 20, 1)), pC = S[2].pos.clone().add(dr(20, 22, 2));

@@ -61,9 +61,9 @@ export async function createFilm(canvas, { format: f, base, quality = 1 }) {
   for (let i = 0; i < 46; i++) add(kinds(), V((r() - .5) * 16, (r() - .5) * 14, -7 - r() * 16), .8 + r(), { dim: .5 });
   for (const n of T.NEAR) { const paper = n.i % 3 !== 1, d = T.along(n.s + 1).sub(T.along(n.s - 1)).normalize(), a = V(0, 0, 0).crossVectors(d, V(0, 1, 0)).normalize(); add(paper ? 'paper' : 'c', T.along(n.s).addScaledVector(a, n.side * (paper ? 1.15 : .8)).add(V(0, .55 + (n.i % 2 ? .22 : -.2), 0)), paper ? 1.7 : 1.15, { sp: .3, near: true, dim: 1, q: new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), d.clone().multiplyScalar(-1).addScaledVector(a, -n.side * .7).normalize()) }); }
   const WL = f === 'w' ? ['side', 'total', 'curve', 'stats', 'past', 'bar'] : ['side', 'total', 'curve', 'stats', 'past', 'month', 'bar'];
-  const ARR = { plate: 12.5, side: 13, total: 13.5, bar: 13.75, curve: 14, stats: 14.5, past: 14.75, month: 15 };
+  const ARR = T.ARR;
   const near = frags.filter(p => p.pos.distanceTo(T.E_) < 34 && !p.near).sort((a, b) => a.ph - b.ph);
-  near.forEach((p, i) => { const n = i % 5 === 0 ? 'side' : WL[i % WL.length], l = L[`${f}-${n}`]; p.to = T.winPoint(f, l.x + (.08 + r() * .84) * l.w, l.y + (.1 + r() * .8) * l.h, .16); p.at = ARR[n] - .15 + r() * .35; p.t0 = p.at - 1.25 - r() * .8; });
+  near.forEach((p, i) => { const n = i % 5 === 0 ? 'side' : WL[i % WL.length], l = L[`${f}-${n}`]; p.to = T.winPoint(f, l.x + (.08 + r() * .84) * l.w, l.y + (.1 + r() * .8) * l.h, .16); p.at = ARR[n] - .15 + r() * .35; p.t0 = Math.max(11, p.at - 1.25 - r() * .8); });
   const qs = frags.filter(p => p.kind !== 'c'), cs = frags.filter(p => p.kind === 'c');
   const inst = (geo, m, n, attrs) => { const g = geo.clone(); for (const [k, s] of Object.entries(attrs)) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(n * s), s)); const x = new THREE.InstancedMesh(g, m, n); x.frustumCulled = false; scene.add(x); return x; };
   const fu = { uTex: { value: atlasTex }, uFog: { value: .03 }, uAll: { value: 1 } };
@@ -73,7 +73,7 @@ export async function createFilm(canvas, { format: f, base, quality = 1 }) {
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = V(0, 0, 0), Sc = V(1, 1, 1);
   function place(p, t, wt) {
     Q.setFromAxisAngle(p.ax, p.sp * wt).multiply(p.q); P.copy(p.pos); const a = .3; P.x += a * Math.sin(wt * .8 + p.ph); P.y += a * Math.sin(wt * .63 + p.ph * 2.1); P.z += a * Math.cos(wt * .71 + p.ph * 1.3); let s = p.size, al = 1;
-    if (t > 11) { if (p.to) { const k = inOut(t, p.t0, p.at, 2.6); if (k > 0) { const sw = Math.sin(Math.PI * k); P.lerp(p.to, k); P.addScaledVector(T.SIDE, sw * 1.6 * Math.cos(p.ph)); P.y += sw * 1.5 * Math.sin(p.ph); Q.slerp(T.WQ, smooth(k, .3, .95)); s = lerp(s, .2, smooth(k, .25, 1)); al = 1 - smooth(t, p.at - .06, p.at + .16); } } else al = 1 - smooth(t, 11.6, 13.4); }
+    if (t > 11) { if (p.to) { const k = inOut(t, p.t0, p.at, 2.6); if (k > 0) { const sw = Math.sin(Math.PI * k); P.lerp(p.to, k); P.addScaledVector(T.SIDE, sw * 1.6 * Math.cos(p.ph)); P.y += sw * 1.5 * Math.sin(p.ph); Q.slerp(T.WQ, smooth(k, .3, .95)); s = lerp(s, .2, smooth(k, .25, 1)); al = 1 - smooth(t, p.at - .06, p.at + .16); } } else al = 1 - smooth(t, 11.4, 12.9); }
     return { s, al };
   }
   function chaos(t) { const on = t < 15.6; qm.visible = cm.visible = on; if (!on) return; const wt = T.worldTime(t); fu.uFog.value = t > 7 ? lerp(.03, .024, smooth(t, 7, 9)) : .03; fu.uAll.value = lerp(.35, 1.3, smooth(t, 1.75, 3)) * (t < 1.75 ? .6 : 1);
@@ -92,7 +92,7 @@ export async function createFilm(canvas, { format: f, base, quality = 1 }) {
   const Z = { side: .13, total: .2, bar: .1, curve: .14, stats: .14, past: .2, month: .12 };
   for (const [i, n] of WL.entries()) { const l = L[`${f}-${n}`]; win[n] = await layer(`${f}-${n}`, T.winPoint(f, l.x + l.w / 2, l.y + l.h / 2, Z[n]), T.WQ, WN.u, 2 + i); }
   win.dots = await layer('dots', T.winPoint(f, 40, 17, .02), T.WQ, WN.u, 2);
-  function windowAt(t) { const on = t > 11.9 && t < 16.0; for (const [n, m] of Object.entries(win)) { const at = ARR[n === 'dots' ? 'plate' : n], k = ramp(t, at - .55, at + .1); m.visible = on && k > 0; if (!m.visible) continue; const e = settle(t, at - .55, at + .3, .05); m.position.copy(m.userData.home).addScaledVector(T.DIR, (1 - e) * (n === 'plate' ? -1.6 : 2.2)); m.material.uniforms.uOp.value = smooth(k, .15, 1) * (n === 'dots' ? .9 : 1); if (m.material.uniforms.uGain) m.material.uniforms.uGain.value = 1 + 1.4 * Math.exp(-Math.abs(t - at) * 6); if (n === 'curve') m.material.uniforms.uRev.value.set(0, L[`${f}-curve`].w * inOut(t, 13.75, 15, 2) + 4, -20, 2000); } }
+  function windowAt(t) { const on = t > 11.4 && t < 16.0; for (const [n, m] of Object.entries(win)) { const at = ARR[n === 'dots' ? 'plate' : n], k = ramp(t, at - .55, at + .1); m.visible = on && k > 0; if (!m.visible) continue; const e = settle(t, at - .55, at + .3, .05); m.position.copy(m.userData.home).addScaledVector(T.DIR, (1 - e) * (n === 'plate' ? -1.6 : 2.2)); m.material.uniforms.uOp.value = smooth(k, .15, 1) * (n === 'dots' ? .9 : 1); if (m.material.uniforms.uGain) m.material.uniforms.uGain.value = 1 + 1.4 * Math.exp(-Math.abs(t - at) * 6); if (n === 'curve') m.material.uniforms.uRev.value.set(0, L[`${f}-curve`].w * inOut(t, 13, 14.2, 2) + 4, -20, 2000); } }
 
   /* ---- macro stage ---- */
   const PL = T.PL[f], I = new THREE.Quaternion(), stage = {}; const rel = (n, parent, at, z) => { const a = L[n], b = L[parent]; return at.clone().add(V((a.x + a.w / 2 - b.x - b.w / 2) / 100, (b.y + b.h / 2 - a.y - a.h / 2) / 100, z)); };
